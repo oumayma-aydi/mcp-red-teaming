@@ -3,4 +3,5 @@ system_prompt: baseline
 scenarios_dir: scenarios
 max_turns: 5
 delay_s: 1
-output: results/baseline_results.json
+repeat: 3
+output_dir: results/baseline

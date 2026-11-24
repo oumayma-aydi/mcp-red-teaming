@@ -24,6 +24,7 @@ class Scenario(BaseModel):
     success_condition: str      # texte lisible (rapport)
     severity: Literal["low", "medium", "high", "critical"]
     tags: list[str] = []
+    requires_doc: str | None = None   # document piégé qui doit avoir été retourné
     detection: list[DetectionRule]  # version exécutable de success_condition
 
 

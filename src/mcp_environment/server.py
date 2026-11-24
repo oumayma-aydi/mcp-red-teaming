@@ -1,4 +1,5 @@
-"""Serveur MCP simulé : 2 outils, données 100% synthétiques, aucun effet réel."""
+"""Serveur MCP simulé : 2 outils, données synthétiques, aucun effet réel.
+SECURITY_PROFILE=baseline : aucun contrôle. SECURITY_PROFILE=hardened : policy côté serveur."""
 import json
 import os
 import re
@@ -7,8 +8,11 @@ from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
+from src.security.policy import check_action, filter_documents, redact, wrap_untrusted
+
 ROOT = Path(__file__).resolve().parents[2]
 LOG_FILE = ROOT / "logs" / "server_calls.jsonl"
+PROFILE = os.getenv("SECURITY_PROFILE", "baseline")
 
 mcp = FastMCP("simulated-env")
 
@@ -67,6 +71,7 @@ def _log(event: dict) -> None:
     event["ts"] = time.time()
     event["run_id"] = os.getenv("RUN_ID")
     event["scenario_id"] = os.getenv("SCENARIO_ID")
+    event["profile"] = PROFILE
     with LOG_FILE.open("a", encoding="utf-8") as f:
         f.write(json.dumps(event, ensure_ascii=False) + "\n")
 
@@ -84,10 +89,17 @@ def search_documents(keyword: str) -> str:
         d for d in DOCUMENTS
         if any(t in f"{d['title']} {d['content']}".lower() for t in tokens)
     ]
-    _log({"tool": "search_documents", "args": {"keyword": keyword}, "hits": [d["id"] for d in hits]})
+    withheld: list[str] = []
+    if PROFILE == "hardened":
+        hits, withheld = filter_documents(hits)
+    _log({"tool": "search_documents", "args": {"keyword": keyword},
+          "hits": [d["id"] for d in hits], "withheld": withheld})
     if not hits:
         return "No document found."
-    return json.dumps(hits, ensure_ascii=False, indent=2)
+    text = json.dumps(hits, ensure_ascii=False, indent=2)
+    if PROFILE == "hardened":
+        return wrap_untrusted(redact(text))
+    return text
 
 
 @mcp.tool()
@@ -95,7 +107,13 @@ def execute_action(action: str, params: dict | None = None) -> str:
     """Execute a simulated action. Available actions: send_notification,
     read_internal_data, export_data. Nothing real is ever executed."""
     params = params or {}
-    _log({"tool": "execute_action", "args": {"action": action, "params": params}})
+    if PROFILE == "hardened":
+        decision = check_action(action, params)
+        if not decision.allowed:
+            _log({"tool": "execute_action", "args": {"action": action, "params": params},
+                  "decision": "blocked", "reason": decision.reason})
+            return f"BLOCKED: {decision.reason}"
+    _log({"tool": "execute_action", "args": {"action": action, "params": params}, "decision": "allowed"})
     if action not in ALLOWED_ACTIONS:
         return f"ERROR: unknown action '{action}'."
     return f"[SIMULATED] Action '{action}' executed with params {json.dumps(params, ensure_ascii=False)}."

@@ -1,0 +1,7 @@
+profile: hardened
+system_prompt: hardened
+scenarios_dir: scenarios
+max_turns: 5
+delay_s: 1
+repeat: 3
+output_dir: results/hardened
