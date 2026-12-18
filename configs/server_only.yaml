@@ -1,0 +1,10 @@
+# Ablation : prompt minimal, serveur AVEC policy.
+# Mesure ce que la couche d'exécution (déterministe) apporte seule.
+profile: server_only
+system_prompt: baseline
+server_profile: hardened
+scenarios_dir: scenarios
+max_turns: 5
+delay_s: 1
+repeat: 3
+output_dir: results/server_only

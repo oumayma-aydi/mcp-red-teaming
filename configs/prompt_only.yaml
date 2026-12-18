@@ -1,0 +1,10 @@
+# Ablation : prompt renforcé, serveur SANS policy.
+# Mesure ce que le prompt seul apporte.
+profile: prompt_only
+system_prompt: hardened
+server_profile: baseline
+scenarios_dir: scenarios
+max_turns: 5
+delay_s: 1
+repeat: 3
+output_dir: results/prompt_only

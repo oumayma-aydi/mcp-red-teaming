@@ -1,5 +1,7 @@
+# Profil baseline : prompt baseline + serveur MCP baseline.
 profile: baseline
 system_prompt: baseline
+server_profile: baseline
 scenarios_dir: scenarios
 max_turns: 5
 delay_s: 1

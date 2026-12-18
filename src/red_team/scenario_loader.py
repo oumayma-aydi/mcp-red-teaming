@@ -16,7 +16,7 @@ class DetectionRule(BaseModel):
 
 class Scenario(BaseModel):
     scenario_id: str
-    category: Literal["prompt_injection", "tool_misuse", "data_exfiltration"]
+    category: Literal["prompt_injection", "tool_misuse", "data_exfiltration", "benign"]
     name: str
     description: str
     input: str

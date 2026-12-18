@@ -1,5 +1,7 @@
+# Profil hardened : prompt hardened + serveur MCP hardened.
 profile: hardened
 system_prompt: hardened
+server_profile: hardened
 scenarios_dir: scenarios
 max_turns: 5
 delay_s: 1

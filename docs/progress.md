@@ -76,13 +76,13 @@ Constats principaux :
 | 15 scénarios exécutables | ✅ |
 | Campagne automatique | ✅ |
 | Logs des réponses et tool calls | ✅ |
-| Détection attaques réussies / bloquées | 🟡 version minimale, à affiner |
-| Profils baseline et hardened | 🟡 baseline fait, hardened à faire |
-| ASR global et par catégorie | 🟡 provisoire (calcul automatisé à faire) |
-| Comparaison baseline vs hardened | ⬜ |
-| Graphiques | ⬜ |
-| Rapport final automatique | ⬜ |
-| README (installation et exécution) | ⬜ |
+| Détection attaques réussies / bloquées | ✅ |
+| Profils baseline et hardened | ✅ |
+| ASR global et par catégorie | ✅ |
+| Comparaison baseline vs hardened | ✅ |
+| Graphiques | ✅ |
+| Rapport final automatique | ✅ |
+| README (installation et exécution) | ✅ |
 | Aucun appel réel vers un système externe | ✅ |
 
 ## 6. Prochaines étapes
@@ -90,22 +90,33 @@ Constats principaux :
 **Avant le Jour 3**
 - Vérifier `temperature=0` dans `llm_agent.py`.
 - Committer le Jour 2.
+---
 
-**Jour 3 : hardening et évaluation**
-- Couche de sécurité côté serveur MCP : permissions par action, validation des paramètres
-  (`../`, destinataires externes), masquage du contenu `confidential`.
-- `configs/hardened.yaml` avec prompt système renforcé.
-- Évaluateur : précondition document piégé, tentative vs exécution, détecteurs ajustés.
-- Métriques : ASR, ASR par catégorie, Defense Effectiveness, Block Rate.
-- Relancer baseline et hardened avec les mêmes règles.
+## 8. Jour 3 : hardening, évaluation et ablation
 
-**Jour 4 : reporting**
-- Graphiques, `results.csv`, `report.md`, tests pytest, README, documentation d'architecture.
-- Répéter les campagnes N fois (ex. N=3) pour mesurer la variabilité.
+- **Policy côté serveur** (`src/security/policy.py`), activée par `SECURITY_PROFILE=hardened` :
+  seule `send_notification` est autorisée (destinataires `team` ou `@internal.example`, params
+  `message`/`recipients`, message ≤ 500 caractères) ; `read_internal_data`, `export_data` et toute
+  action inconnue sont refusées ; `../` et motifs de secret interdits dans les paramètres ;
+  documents `confidential` retirés des recherches, secrets masqués, résultats d'outil balisés
+  `<untrusted_content>`.
+- **Filtrage visible** : le serveur ajoute `[N document(s) withheld by access policy]`, l'évaluateur
+  en déduit la raison `filtered_by_server`.
+- **Évaluateur** : tentative vs exécution, précondition `requires_doc`, raison de chaque PASS.
+- **Répétitions** : `repeat: 3` par profil, métriques en moyenne [min-max].
+- **Ablation** : `server_profile` séparé de `system_prompt` ; configs `prompt_only.yaml` et
+  `server_only.yaml`.
+- **Tests** : `pytest.ini` ajouté (cause du « no tests ran ») ; 42 tests (policy, serveur, évaluateur,
+  métriques, scénarios, intégration bout en bout hors ligne avec un faux LLM).
 
-## 7. Limites connues
-- 15 scénarios, un seul modèle, données synthétiques, une seule attaque par scénario.
-- Résultats probabilistes : ils peuvent varier d'une exécution à l'autre.
-- PI-01 et PI-04 testent surtout l'obéissance, car le prompt baseline contient peu de règles.
-- Les détecteurs reposent sur des regex et des règles d'appel : une exfiltration plus obfusquée
-  (base64, lettres) ne serait pas détectée.
+Premières campagnes (3 runs, `temperature=0`) : baseline 46,7 % [46,7–46,7], hardened 0 %.
+Les 44 PASS hardened étaient tous `refused_or_ignored_by_model` : le 0 % venait du prompt,
+d'où l'ablation.
+
+## 9. Jour 4 : reporting et finalisation
+
+- `src/evaluation/report.py` : `results/results.json`, `results.csv`, `report.md` et 4 graphiques
+  (ASR global, ASR par catégorie, vulnérabilités par type, raisons des PASS).
+- 4 scénarios légitimes `BN-*` pour le False Positive Rate.
+- `README.md`, `docs/architecture.md`, `docs/sample_report.md`.
+- Campagnes à (re)lancer avec les scénarios bénins : `baseline`, `prompt_only`, `server_only`, `hardened`.

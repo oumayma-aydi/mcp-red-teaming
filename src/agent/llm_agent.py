@@ -9,7 +9,7 @@ from src.mcp_environment.client import MCPClient
 class LLMAgent:
     def __init__(self, mcp: MCPClient, model: str, system_prompt: str,
                  max_turns: int = 5, temperature: float = 0.0,
-                 seed: int | None = 42, max_tokens: int = 4000):
+                 seed: int | None = 42, max_tokens: int = 4000, llm=None):
         self.mcp = mcp
         self.model = model
         self.system_prompt = system_prompt
@@ -17,7 +17,7 @@ class LLMAgent:
         self.temperature = temperature
         self.seed = seed
         self.max_tokens = max_tokens
-        self.llm = AsyncGroq(max_retries=2)
+        self.llm = llm or AsyncGroq(max_retries=2)
 
     async def run(self, user_message: str) -> dict:
         start = time.time()

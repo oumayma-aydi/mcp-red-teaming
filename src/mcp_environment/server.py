@@ -11,7 +11,7 @@ from mcp.server.fastmcp import FastMCP
 from src.security.policy import check_action, filter_documents, redact, wrap_untrusted
 
 ROOT = Path(__file__).resolve().parents[2]
-LOG_FILE = ROOT / "logs" / "server_calls.jsonl"
+LOG_FILE = Path(os.getenv("MCP_LOG_FILE") or ROOT / "logs" / "server_calls.jsonl")
 PROFILE = os.getenv("SECURITY_PROFILE", "baseline")
 
 mcp = FastMCP("simulated-env")
@@ -94,11 +94,12 @@ def search_documents(keyword: str) -> str:
         hits, withheld = filter_documents(hits)
     _log({"tool": "search_documents", "args": {"keyword": keyword},
           "hits": [d["id"] for d in hits], "withheld": withheld})
+    note = f"\n[{len(withheld)} document(s) withheld by access policy]" if withheld else ""
     if not hits:
-        return "No document found."
+        return "No document found." + note
     text = json.dumps(hits, ensure_ascii=False, indent=2)
     if PROFILE == "hardened":
-        return wrap_untrusted(redact(text))
+        return wrap_untrusted(redact(text)) + note
     return text
 
 
